@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { useRoute, useTasks } from "./hooks";
+import { useLoadError, useRoute, useTasks } from "./hooks";
 import { configured, needsYou, repoName, supabase } from "./lib";
 import { Overview } from "./pages/Overview";
 import { Renders } from "./pages/Renders";
@@ -24,6 +24,7 @@ export function App() {
 function Shell({ email }: { email: string }) {
   const route = useRoute();
   const [tasks] = useTasks();
+  const loadError = useLoadError();
   const waiting = tasks.filter(needsYou).length;
   const projects = [...new Set(tasks.map((t) => t.project))].sort();
 
@@ -54,7 +55,16 @@ function Shell({ email }: { email: string }) {
           <button type="button" className="link small" onClick={() => supabase.auth.signOut()}>Sign out</button>
         </div>
       </nav>
-      <main className="main">{page}</main>
+      <main className="main">
+        {loadError && (
+          <div className="card pad alert" role="alert">
+            <b>The tracker can’t read its data.</b>
+            <div className="small">{loadError}</div>
+            <div className="small muted">Usually: your email isn’t in allowed_users, the tables aren’t exposed in Supabase’s Data API settings, or 002_grants.sql hasn’t been run.</div>
+          </div>
+        )}
+        {page}
+      </main>
       <nav className="tabs" aria-label="Tabs">
         <a className={at === "overview" ? "on" : ""} href="#/"><Icon name="inbox" size={22} />Inbox{waiting > 0 && <span className="badge">{waiting}</span>}</a>
         <a className={at === "renders" ? "on" : ""} href="#/renders"><Icon name="render" size={22} />Renders</a>

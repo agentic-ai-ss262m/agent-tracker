@@ -2,6 +2,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase, type EventRow, type Render, type Run, type Task } from "./lib";
 
 /** Load rows from a table and reload whenever that table changes (Supabase Realtime). */
+export const loadErrors: Record<string, string> = {};
+const errorListeners = new Set<() => void>();
+function reportError(table: string, msg: string | null) {
+  if (msg) loadErrors[table] = msg; else delete loadErrors[table];
+  errorListeners.forEach((f) => f());
+}
+/** The first database read error, if any, so the app can show it instead of an empty page. */
+export function useLoadError(): string | null {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const f = () => force((n) => n + 1);
+    errorListeners.add(f);
+    return () => { errorListeners.delete(f); };
+  }, []);
+  const [table, msg] = Object.entries(loadErrors)[0] ?? [];
+  return table ? `Couldn’t read “${table}”: ${msg}` : null;
+}
+
 function useLive<T>(table: string, load: () => Promise<T>, initial: T, filter?: string): [T, boolean, () => void] {
   const [data, setData] = useState<T>(initial);
   const [loading, setLoading] = useState(true);
@@ -9,8 +27,10 @@ function useLive<T>(table: string, load: () => Promise<T>, initial: T, filter?: 
   loadRef.current = load;
 
   const reload = useCallback(() => {
-    loadRef.current().then((d) => { setData(d); setLoading(false); }).catch(() => setLoading(false));
-  }, []);
+    loadRef.current()
+      .then((d) => { setData(d); setLoading(false); reportError(table, null); })
+      .catch((e) => { setLoading(false); reportError(table, (e as { message?: string })?.message ?? String(e)); });
+  }, [table]);
 
   useEffect(() => {
     reload();

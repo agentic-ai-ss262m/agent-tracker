@@ -136,3 +136,5 @@ textarea:focus, input:focus, select:focus, .btn:focus-visible, .pill:focus-visib
   .tabs .badge { position: absolute; top: 2px; left: 55%; margin: 0; }
   .actions .row { flex-direction: column; align-items: stretch; }
 }
+
+.alert { margin: 0 0 16px; border-color: #FCA5A5; background: #FEF2F2; display: flex; flex-direction: column; gap: 4px; color: #7F1D1D; }
